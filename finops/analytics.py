@@ -6,7 +6,7 @@ from pathlib import Path
 
 def load_costs(csv_path):
     """Load cloud billing records from CSV."""
-
+    print(f"[DEBUG] Loading cost data from {csv_path}")
     rows = []
 
     with Path(csv_path).open(
@@ -17,7 +17,6 @@ def load_costs(csv_path):
         reader = csv.DictReader(file)
 
         for row in reader:
-
             rows.append({
                 **row,
                 "cost": float(row["cost"]),
@@ -29,11 +28,12 @@ def load_costs(csv_path):
                 )
             })
 
+    print(f"[DEBUG] Finished loading {len(rows)} cost records")
     return rows
 
 
 def build_summary(rows):
-
+    print("[DEBUG] Building cost summary")
     service_costs = defaultdict(float)
     subscription_costs = defaultdict(float)
     environment_costs = defaultdict(float)
@@ -69,7 +69,7 @@ def build_summary(rows):
         else "Mixed"
     )
 
-    return {
+    summary = {
         "total_cost": round(total_cost, 2),
         "currency": currency,
         "record_count": len(rows),
@@ -94,10 +94,19 @@ def build_summary(rows):
             resource_costs
         )
     }
+    print(
+        "[DEBUG] Summary:",
+        {
+            "total_cost": summary["total_cost"],
+            "record_count": summary["record_count"],
+            "currency": summary["currency"]
+        }
+    )
+    return summary
 
 
 def build_recommendations(rows):
-
+    print("[DEBUG] Building recommendations")
     resources = defaultdict(
         lambda: {
             "cost": 0,
@@ -200,15 +209,17 @@ def build_recommendations(rows):
 
             })
 
-    return sorted(
+    recommendations = sorted(
         recommendations,
         key=lambda x: x["estimated_saving"],
         reverse=True
     )
+    print(f"[DEBUG] Generated {len(recommendations)} recommendations")
+    return recommendations
 
 
 def build_forecast(rows, today=None):
-
+    print("[DEBUG] Building forecast")
     today = today or date.today()
 
     month_rows = []
@@ -229,7 +240,7 @@ def build_forecast(rows, today=None):
             )
 
     if not month_rows:
-
+        print("[DEBUG] No cost records found for the forecast month")
         return {
             "month_to_date": 0,
             "days_observed": 0,
@@ -261,7 +272,7 @@ def build_forecast(rows, today=None):
 
     daily_average = total / observed_days
 
-    return {
+    forecast = {
 
         "month_to_date": round(total, 2),
 
@@ -275,6 +286,15 @@ def build_forecast(rows, today=None):
             daily_average * days_in_month, 2
         )
     }
+    print(
+        "[DEBUG] Forecast:",
+        {
+            "month_to_date": forecast["month_to_date"],
+            "days_observed": forecast["days_observed"],
+            "projected_month_end": forecast["projected_month_end"]
+        }
+    )
+    return forecast
 
 
 def build_budget_status(rows, monthly_budget=2500):
